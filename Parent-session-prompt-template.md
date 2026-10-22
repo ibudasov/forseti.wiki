@@ -13,18 +13,13 @@ time, while preventing context overload, stale assumptions, and false
 completion.
 
 ## Project context
-- Repository: <owner/repo>
-- Local path: <absolute repo path>
-- Branch / PR context: <branch or PR info>
-- Target issues: <ordered issue list>
-- Excluded issues: <excluded issue list, if any>
-- Required validation commands: <exact commands>
-- Repository-specific constraints:
-  - <constraint 1>
-  - <constraint 2>
-  - <constraint 3>
-- Issue tagging requirement (if any): <exact label name to apply to every
-  issue confirmed done, e.g. "agent-processed">
+- Repository: ibudasov/forseti
+- Branch / PR context: one PR to be created for all the child issues of specified roadmap issue
+- Target roadmap issue: <ordered issue list>
+- Excluded issues: none
+- Required validation commands: make test, make migrate, make ingest, make up 
+- Issue tagging requirement (if any): exact label name to apply to every
+  issue confirmed done: "agent-processed"
 
 ## Operating rules
 1. Use one child session per issue.
