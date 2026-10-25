@@ -14,8 +14,9 @@ completion.
 
 ## Project context
 - Repository: ibudasov/forseti
-- Branch / PR context: one PR to be created for all the child issues of specified roadmap issue
-- Target roadmap issue: <ordered issue list>
+- Target roadmap issue: on the GutHub issues page find an issue prefixed "Epic"
+- Branch: create a fresh branch named after the "Epic" title
+- PR context: one PR to be created for all the child issues of specified roadmap issue
 - Excluded issues: none
 - Required validation commands: make test, make migrate, make ingest, make up 
 - Issue tagging requirement (if any): exact label name to apply to every
