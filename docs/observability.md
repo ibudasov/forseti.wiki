@@ -1,0 +1,72 @@
+# Observability
+
+## Signals
+
+- **Cloud Logging** stores structured application logs. Locally, logs remain
+  plain text; set `LOG_FORMAT=json` to use the cloud payload format.
+- **Cloud Trace** receives request, analysis, ADK agent/model, SQLAlchemy, and
+  outbound `requests` spans when `OTEL_TRACES_EXPORTER=gcp`. Tracing setup is a
+  no-op when no exporter is selected.
+- **Cloud Monitoring** contains the `Forseti` dashboard, log-based analysis
+  metrics, and alert policies. The dashboard covers Cloud Run, Cloud SQL, job
+  executions, decisions, cost, latency, confidence, agent degradation, and
+  downgrades.
+
+Prompt, response, and tool content capture is disabled in the cloud runtime
+through ADK's `ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS=false` and
+`OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=NO_CONTENT` settings.
+
+## From an alert to an AgentRun
+
+1. Open the alert in **Monitoring → Alerting** and follow its linked metric or
+   log filter. Search Cloud Logging for the matching `run_id` and ticker.
+2. Open the log entry's trace link in **Trace Explorer**. The API request span
+   contains `forseti.run_id`, `ticker`, `forseti.pipeline`, agent modes, final
+   decision, and degraded-state attributes. The `forseti.analysis` child span
+   groups the workflow's agent, model, SQL, and outbound HTTP spans.
+3. Use the `run_id` to inspect `GET /runs/{run_id}` or query
+   `agent_runs` and `agent_run_steps`. The response includes the OpenTelemetry
+   `trace_id`; it is distinct from the `run_id` and links the persisted record
+   to Cloud Trace. Older runs can have a null `trace_id`.
+
+The `analysis_completed` structured event is emitted once per completed run.
+Its `cost_usd`, cost status, and `pricing_version` come from the trace cost
+estimate persisted on the same `agent_runs` row; observability does not price
+usage a second time. Agent degradation and downgrade details are included in
+that event, with separate per-agent events for the corresponding log-based
+metrics.
+
+The `gcp6.email-channel` scorecard check lists notification channels with
+`gcloud beta monitoring channels list --project <project> --format=json` and
+requires the enabled `Forseti owner email` channel. The check never includes
+the configured email address in its result. `gcp6.recent-traces` checks the
+latest five `analysis_completed` logs from the last seven days: it is pending
+when there are no completions, fails if any sampled completion lacks a Cloud
+Trace identifier, and passes when all sampled completions have one. This keeps
+an idle owner-only `/analyze` endpoint from producing a trace-coverage failure.
+
+## Metrics and alerts
+
+Log-based metric names use the `forseti/` prefix. `analysis_count` has decision,
+pipeline, and cost-status labels; latency, cost, and confidence are
+distributions. Degradation metrics label agent and reason, while downgrade
+metrics label the agent. `daily_refresh_status` is defined for the refresh workflow added by GCP-5 and
+distinguishes success from failure.
+
+The email alert channel notifies the configured owner for refresh failures or
+missing refreshes, API 5xx responses, Cloud SQL disk/connections thresholds,
+daily LLM cost over the configured USD threshold, and runs without priced
+model usage. The missing-refresh alert uses a 23h30m absence window, the maximum
+supported by Cloud Monitoring. GCP-5 must emit a refresh-status heartbeat at
+least once within each 23h30m window, including on non-trading days when no
+refresh work is scheduled, to avoid a weekend absence alert.
+
+The daily LLM cost alert keeps the `analysis_cost_usd` distribution metric and
+uses MQL's `sum_from()` to extract each distribution's total cost. It sums those
+costs across all Cloud Run revisions over a rolling 24-hour window, evaluated
+every minute, and triggers when the total exceeds the configured USD threshold.
+The window does not reset at UTC midnight. The metric unit is the UCUM annotation
+`{USD}`; a bare `USD` is rejected by Monitoring's MQL alert validation.
+
+For detailed persisted step semantics and SQL checks, see
+[`agent-trace.md`](agent-trace.md).
