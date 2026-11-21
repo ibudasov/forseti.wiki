@@ -3,6 +3,7 @@
 **Project**
 - [Roadmap](Roadmap)
 - [Trading Framework](Trading-Framework)
+- [VIX & Panic Regime](VIX-and-Panic-Regime)
 - [Clean Code Instructions](Coding-Agent-Clean-Code-Instructions)
 
 **Execution plans**

@@ -6,6 +6,7 @@
 
 - [Roadmap](Roadmap): project goal, design principles, architecture, tech stack and the week-by-week plan
 - [Trading Framework](Trading-Framework): the trading rules and checklist the engine encodes
+- [VIX & Panic Regime](VIX-and-Panic-Regime): what VIX is and why `VIX > 30` gates the entire universe to `no_trade`
 - [Coding Agent Clean Code Instructions](Coding-Agent-Clean-Code-Instructions): binding code style for all contributors and coding agents
 
 ## Execution plans
